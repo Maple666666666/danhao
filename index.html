@@ -467,6 +467,13 @@ function pasteInto(inputId) {
     el.dispatchEvent(new Event('input', { bubbles: true }));
     toast('已粘贴 ' + clean.length + ' 位');
   };
+  // APK 内置原生剪贴板桥，优先走它（file:// 下 WebView 常拿不到 clipboard API）
+  try {
+    if (window.MapleClip && typeof MapleClip.getClipboard === 'function') {
+      const nativeTxt = MapleClip.getClipboard();
+      if (nativeTxt && String(nativeTxt).replace(/[^0-9]/g, '')) { finish(nativeTxt); return; }
+    }
+  } catch (e) {}
   if (navigator.clipboard && navigator.clipboard.readText) {
     navigator.clipboard.readText().then(finish).catch(() => {
       toast('读不到剪贴板，请长按输入框选「粘贴」', true);
