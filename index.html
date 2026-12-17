@@ -255,7 +255,7 @@ const ORDER_RE = /^\d{19}$/;
 const O1688_RE = /^\d{10,25}$/;
 const ORDER_URL = n => 'https://h5.m.taobao.com/mlapp/odetail.html?bizOrderId=' + n;
 const LOGI_URL  = n => 'https://market.m.taobao.com/app/dinamic/pc-trade-logistics/home.html?spm=tbpc.orderdetail.order_logistics.1.75cf6aa6mjujq0&orderId=' + n;
-const ORDER1688_URL = n => 'https://trade.1688.com/order/order_detail.htm?orderId=' + n;
+const ORDER1688_URL = n => 'https://air.1688.com/app/ctf-page/trade-order-detail/index.html?orderId=' + n + '&isBuyer=true';
 const LIST1688_URL = 'https://trade.1688.com/order/buyer_order_list.htm';
 
 let toastTimer = null;
@@ -819,3 +819,4 @@ renderGo();
 </script>
 </body>
 </html>
+
