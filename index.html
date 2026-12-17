@@ -221,18 +221,18 @@ textarea.field{resize:vertical; line-height:1.5; min-height:96px;}
     </div>
 
     <div class="card">
-      <div class="card-title"><span class="dot" style="background:#FF6A00"></span><span>1688 订单对照</span></div>
-      <label class="lbl" for="a1688-input">每行两个（1688 订单号 空格 淘宝单号）</label>
-      <textarea id="a1688-input" class="field" rows="5" placeholder="4987654321098765432 5127976585016037720&#10;4987654321098765433 5127972445463096234"></textarea>
+      <div class="card-title"><span class="dot" style="background:#FF6A00"></span><span>1688 单号对应关系</span></div>
+      <label class="lbl" for="a1688-input">每行两个（后台单号 空格 1688单号）</label>
+      <textarea id="a1688-input" class="field" rows="5" placeholder="2867475361334635662 4987654321098765432&#10;4672459298070138404 4987654321098765433"></textarea>
       <div class="row">
-        <button class="btn" id="a1688-save" style="background:#FF6A00">保存对照</button>
+        <button class="btn" id="a1688-save" style="background:#FF6A00">保存对应关系</button>
         <button class="btn ghost" id="a1688-export">导出（复制）</button>
       </div>
       <div class="row">
-        <button class="btn danger" id="a1688-clear">清空 1688 对照</button>
+        <button class="btn danger" id="a1688-clear">清空已保存</button>
       </div>
-      <p class="hint" id="a1688-count">已保存 0 条 1688 对照</p>
-      <p class="hint">填了对照后，「直达」页的 1688 卡片输淘宝后台单号或商家单号，会自己换成对应的 1688 订单号再打开，不用再一笔一笔绑。</p>
+      <p class="hint" id="a1688-count">已保存 0 组</p>
+      <p class="hint">两列写反了也没关系，保存时会自己认出来。存好后「直达」页的 1688 卡片输后台单号或商家单号，会自己换成对应的 1688 单号再打开。</p>
     </div>
 
     <div class="card">
@@ -657,10 +657,12 @@ $('a-clear').addEventListener('click', () => {
 
 /* ================= 1688 对照表 ================= */
 function renderA1688Count() {
-  const n = Object.keys(a1688).length;
+  const uniq = {}, ks = Object.keys(a1688);
+  for (let i = 0; i < ks.length; i++) { if (a1688[ks[i]]) uniq[a1688[ks[i]]] = 1; }
+  const n = Object.keys(uniq).length;
   const el = $('a1688-count');
   if (!el) return;
-  el.textContent = '已保存 ' + n + ' 条 1688 对照';
+  el.textContent = '已保存 ' + n + ' 组';
   el.style.color = n ? 'var(--teal)' : 'var(--muted)';
 }
 
@@ -674,30 +676,38 @@ function a1688Put(tbNo, no1688) {
 
 $('a1688-save').addEventListener('click', () => {
   const raw = $('a1688-input').value || '';
-  let ok = 0, bad = 0;
+  let ok = 0, bad = 0, flip = 0;
   raw.split(/\r?\n/).forEach(line => {
     const parts = line.trim().split(/[\s,，\t]+/).filter(Boolean);
     if (parts.length < 2) { if (line.trim()) bad++; return; }
-    const a = parts[0].replace(/\D/g, ''), b = parts[1].replace(/\D/g, '');
-    if (!O1688_RE.test(a) || !ORDER_RE.test(b)) { bad++; return; }
-    a1688Put(b, a);
+    let tb = parts[0].replace(/\D/g, ''), n1688 = parts[1].replace(/\D/g, '');
+    if (!tb || !n1688) { bad++; return; }
+    const aIsTb = ORDER_RE.test(tb) && resolveOrder(tb).from !== 'none';
+    const bIsTb = ORDER_RE.test(n1688) && resolveOrder(n1688).from !== 'none';
+    if (!aIsTb && bIsTb) { const t = tb; tb = n1688; n1688 = t; flip++; }
+    if (!ORDER_RE.test(tb) || !O1688_RE.test(n1688)) { bad++; return; }
+    a1688Put(tb, n1688);
     ok++;
   });
   try { lsSet(A1688_KEY, a1688); } catch (e) {}
   renderA1688Count();
-  toast(ok ? ('已导入 ' + ok + ' 条' + (bad ? ('，跳过 ' + bad + ' 行') : '')) : '没有可识别的行', !ok);
+  toast(ok ? ('已导入 ' + ok + ' 组' + (flip ? ('（自动纠正 ' + flip + ' 行顺序）') : '') + (bad ? ('，跳过 ' + bad + ' 行') : '')) : '没有可识别的行', !ok);
 });
 
 $('a1688-export').addEventListener('click', () => {
-  const seen = {}, lines = [];
+  const groups = {};
   Object.keys(a1688).forEach(k => {
     const v = a1688[k];
-    if (!v || seen[v]) return;
-    seen[v] = 1;
-    lines.push(v + ' ' + k);
+    if (!v) return;
+    (groups[v] = groups[v] || []).push(k);
+  });
+  const lines = Object.keys(groups).map(v => {
+    const keys = groups[v];
+    const pick = keys.find(x => resolveOrder(x).from === 'backend') || keys[0];
+    return pick + ' ' + v;
   });
   $('a1688-input').value = lines.join('\n');
-  copyText(lines.join('\n'), '已复制 ' + lines.length + ' 条');
+  copyText(lines.join('\n'), '已复制 ' + lines.length + ' 组');
 });
 
 $('a1688-clear').addEventListener('click', () => {
