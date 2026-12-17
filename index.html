@@ -171,9 +171,25 @@ textarea.field{resize:vertical; line-height:1.5; min-height:96px;}
 
     <div class="card" id="card-1688">
       <div class="card-title"><span class="dot" style="background:#FF6A00"></span><span>1688 订单直达</span></div>
-      <label class="lbl" for="a-input">输入 1688 订单号（1688 App 我的-采购订单里那笔单，标题下方那串）</label>
-      <input id="a-input" class="field" inputmode="numeric" autocomplete="off" maxlength="30" placeholder="粘贴或输入 1688 订单号">
-      <p class="hint" id="a-hint">填好订单号，点下面的按钮直接打开那笔单</p>
+      <label class="lbl" for="a-input">输入订单编号（1688 订单号，或淘宝后台单号 / 商家单号）</label>
+      <input id="a-input" class="field" inputmode="numeric" autocomplete="off" maxlength="30" placeholder="粘贴或输入订单号">
+      <p class="hint" id="a-hint">1688 单号直接开；淘宝单号会自动找绑过的 1688 单</p>
+
+      <div class="item hl" id="a-card" hidden style="margin-top:12px">
+        <div class="line">
+          <span class="txt"><em>对应的 1688 订单号</em><br><span id="a-target" style="font-size:15px;font-weight:700;color:#1D2129">—</span></span>
+          <button class="btn sm teal" data-copy="a-target">复制</button>
+        </div>
+        <div class="line" style="margin-bottom:0">
+          <span class="txt"><em>你输入的淘宝单号</em><br><span id="a-tb" style="font-size:15px;font-weight:700;color:#1D2129">—</span></span>
+          <button class="btn sm purple" data-copy="a-tb">复制</button>
+        </div>
+      </div>
+
+      <div class="row" id="a-link-row" hidden style="flex-direction:column;align-items:stretch;gap:10px">
+        <input id="a-link-input" class="field" inputmode="numeric" autocomplete="off" maxlength="30" placeholder="这单在 1688 的订单号" style="margin:0">
+        <button class="btn ghost block" id="a-link-save">绑定（以后输这个淘宝单号直接开 1688）</button>
+      </div>
 
       <div class="row">
         <button class="btn block" id="a-open-app" style="background:#FF6A00">打开 1688 订单</button>
@@ -521,28 +537,67 @@ $('go-auto').addEventListener('change', () => {
 });
 
 /* ================= 1688 订单直达 ================= */
+const A1688_KEY = 'sg_mob_a1688';
+let a1688 = lsGet(A1688_KEY, {}) || {};
+let aliMode = '1688', aliTarget = '', aliTbKey = '', aliTbRaw = '';
+
 function aliValue() { return ($('a-input').value || '').replace(/[\s\u3000]/g, ''); }
 
 function renderAli() {
   const v = aliValue();
-  const hint = $('a-hint');
+  const hint = $('a-hint'), btn = $('a-open-app');
+  aliMode = '1688'; aliTarget = v; aliTbKey = ''; aliTbRaw = '';
+  $('a-card').hidden = true;
+  $('a-link-row').hidden = true;
+  btn.textContent = '打开 1688 订单';
+  btn.style.background = '#FF6A00';
+
   if (!v) {
-    hint.textContent = '填好订单号，点下面的按钮直接打开那笔单';
+    hint.textContent = '1688 单号直接开；淘宝单号会自动找绑过的 1688 单';
     hint.style.color = '';
     return;
   }
   if (!O1688_RE.test(v)) {
-    hint.textContent = '当前 ' + v.length + ' 位，1688 订单号一般是 18 位数字';
+    hint.textContent = '当前 ' + v.length + ' 位，订单号一般是 15~19 位数字';
     hint.style.color = 'var(--danger)';
     return;
   }
-  if (revIndex[v] || pairs[v]) {
-    hint.textContent = '这是淘宝订单号，1688 里查不到；开淘宝单请用上面那张卡';
-    hint.style.color = 'var(--danger)';
+
+  const r = ORDER_RE.test(v) ? resolveOrder(v) : null;
+  const isTb = !!(r && (r.from === 'backend' || r.from === 'merchant'));
+  if (!isTb) {
+    if (/^5\d{18}$/.test(v)) {
+      hint.textContent = '19 位 5 开头更像淘宝单号，打开会报订单数据错误';
+      hint.style.color = 'var(--danger)';
+      return;
+    }
+    hint.textContent = '已识别 1688 订单号，点上面按钮打开';
+    hint.style.color = 'var(--teal)';
     return;
   }
-  hint.textContent = '已识别 1688 订单号，点上面按钮打开';
-  hint.style.color = 'var(--teal)';
+
+  aliTbRaw = v;
+  aliTbKey = r.merchant || v;
+  const linked = a1688[aliTbKey] || a1688[v] || '';
+  $('a-tb').textContent = v;
+  $('a-target').textContent = linked || '还没绑定';
+  $('a-tb').style.color = '';
+  $('a-target').style.color = linked ? '#1D2129' : 'var(--muted)';
+  $('a-card').hidden = false;
+
+  if (linked) {
+    aliTarget = linked;
+    hint.textContent = r.from === 'backend' ? '这是淘宝后台单号，已找到绑定的 1688 单' : '这是淘宝商家单号，已找到绑定的 1688 单';
+    hint.style.color = 'var(--teal)';
+    btn.textContent = '打开对应的 1688 订单';
+  } else {
+    aliMode = 'taobao'; aliTarget = r.merchant || v;
+    hint.textContent = '这是淘宝单号，1688 里没有这个号；先把它的 1688 单号绑上';
+    hint.style.color = 'var(--warn)';
+    btn.textContent = '打开淘宝订单（这笔是淘宝单）';
+    btn.style.background = '#165DFF';
+    $('a-link-row').hidden = false;
+  }
 }
 
 function openIn1688App(orderNo) {
@@ -555,18 +610,33 @@ function openIn1688App(orderNo) {
 
 $('a-input').addEventListener('input', renderAli);
 $('a-open-app').addEventListener('click', () => {
-  const v = aliValue();
+  if (aliMode === 'taobao') { openInTaobaoApp(aliTarget); return; }
+  const v = aliTarget || aliValue();
   if (!O1688_RE.test(v)) { toast('请先输入 1688 订单号', true); return; }
   openIn1688App(v);
 });
 $('a-open-web').addEventListener('click', () => {
-  const v = aliValue();
+  if (aliMode === 'taobao') { window.open(ORDER_URL(aliTarget), '_blank'); return; }
+  const v = aliTarget || aliValue();
   if (!O1688_RE.test(v)) { toast('请先输入 1688 订单号', true); return; }
   window.open(ORDER1688_URL(v), '_blank');
+});
+$('a-link-save').addEventListener('click', () => {
+  const n = ($('a-link-input').value || '').replace(/[\s\u3000]/g, '');
+  if (!O1688_RE.test(n)) { toast('1688 单号位数不对', true); return; }
+  const key = aliTbKey || aliTbRaw;
+  if (!key) { toast('先在上面输入淘宝单号', true); return; }
+  a1688[key] = n;
+  if (aliTbRaw && aliTbRaw !== key) a1688[aliTbRaw] = n;
+  try { lsSet(A1688_KEY, a1688); } catch (e) {}
+  $('a-link-input').value = '';
+  toast('已绑定，下次输这个淘宝单号直接开 1688');
+  renderAli();
 });
 $('a-open-list').addEventListener('click', () => window.open(LIST1688_URL, '_blank'));
 $('a-clear').addEventListener('click', () => {
   $('a-input').value = '';
+  $('a-link-input').value = '';
   renderAli();
 });
 
