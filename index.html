@@ -221,6 +221,21 @@ textarea.field{resize:vertical; line-height:1.5; min-height:96px;}
     </div>
 
     <div class="card">
+      <div class="card-title"><span class="dot" style="background:#FF6A00"></span><span>1688 订单对照</span></div>
+      <label class="lbl" for="a1688-input">每行两个（1688 订单号 空格 淘宝单号）</label>
+      <textarea id="a1688-input" class="field" rows="5" placeholder="4987654321098765432 5127976585016037720&#10;4987654321098765433 5127972445463096234"></textarea>
+      <div class="row">
+        <button class="btn" id="a1688-save" style="background:#FF6A00">保存对照</button>
+        <button class="btn ghost" id="a1688-export">导出（复制）</button>
+      </div>
+      <div class="row">
+        <button class="btn danger" id="a1688-clear">清空 1688 对照</button>
+      </div>
+      <p class="hint" id="a1688-count">已保存 0 条 1688 对照</p>
+      <p class="hint">填了对照后，「直达」页的 1688 卡片输淘宝后台单号或商家单号，会自己换成对应的 1688 订单号再打开，不用再一笔一笔绑。</p>
+    </div>
+
+    <div class="card">
       <div class="card-title"><span class="dot teal"></span><span>与电脑端同步</span></div>
       <p class="hint" id="sync-state" style="margin-top:0">尚未同步</p>
       <label class="lbl" for="sync-addr" style="margin-top:10px">电脑端地址（启动窗口里打印的那个）</label>
@@ -639,6 +654,61 @@ $('a-clear').addEventListener('click', () => {
   $('a-link-input').value = '';
   renderAli();
 });
+
+/* ================= 1688 对照表 ================= */
+function renderA1688Count() {
+  const n = Object.keys(a1688).length;
+  const el = $('a1688-count');
+  if (!el) return;
+  el.textContent = '已保存 ' + n + ' 条 1688 对照';
+  el.style.color = n ? 'var(--teal)' : 'var(--muted)';
+}
+
+function a1688Put(tbNo, no1688) {
+  const key = resolveOrder(tbNo).merchant || tbNo;
+  a1688[key] = no1688;
+  a1688[tbNo] = no1688;
+  const r = resolveOrder(tbNo);
+  if (r.backend) a1688[r.backend] = no1688;
+}
+
+$('a1688-save').addEventListener('click', () => {
+  const raw = $('a1688-input').value || '';
+  let ok = 0, bad = 0;
+  raw.split(/\r?\n/).forEach(line => {
+    const parts = line.trim().split(/[\s,，\t]+/).filter(Boolean);
+    if (parts.length < 2) { if (line.trim()) bad++; return; }
+    const a = parts[0].replace(/\D/g, ''), b = parts[1].replace(/\D/g, '');
+    if (!O1688_RE.test(a) || !ORDER_RE.test(b)) { bad++; return; }
+    a1688Put(b, a);
+    ok++;
+  });
+  try { lsSet(A1688_KEY, a1688); } catch (e) {}
+  renderA1688Count();
+  toast(ok ? ('已导入 ' + ok + ' 条' + (bad ? ('，跳过 ' + bad + ' 行') : '')) : '没有可识别的行', !ok);
+});
+
+$('a1688-export').addEventListener('click', () => {
+  const seen = {}, lines = [];
+  Object.keys(a1688).forEach(k => {
+    const v = a1688[k];
+    if (!v || seen[v]) return;
+    seen[v] = 1;
+    lines.push(v + ' ' + k);
+  });
+  $('a1688-input').value = lines.join('\n');
+  copyText(lines.join('\n'), '已复制 ' + lines.length + ' 条');
+});
+
+$('a1688-clear').addEventListener('click', () => {
+  a1688 = {};
+  try { lsSet(A1688_KEY, a1688); } catch (e) {}
+  $('a1688-input').value = '';
+  renderA1688Count();
+  toast('已清空 1688 对照');
+});
+
+renderA1688Count();
 
 /* ================= 对应关系 ================= */
 function renderMapCount() {
