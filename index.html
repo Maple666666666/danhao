@@ -813,18 +813,48 @@ function fmtSyncTs(ts) {
 function setSyncState(msg) { const el = $('sync-state'); if (el) el.textContent = msg; }
 function pcBase() { return (lsGet(SYNC_KEY.addr, '') || '').trim().replace(/\/+$/, ''); }
 
+let syncedA = 0;
+
+function applyRemoteA1688(list) {
+  if (!Array.isArray(list) || !list.length) return 0;
+  const m = {};
+  list.forEach(it => {
+    const back = String(it[0] || ''), n = String(it[1] || '');
+    if (!O1688_RE.test(n)) return;
+    m[back] = n;
+    if (ORDER_RE.test(back)) {
+      const r = resolveOrder(back);
+      if (r.merchant) m[r.merchant] = n;
+      if (r.backend) m[r.backend] = n;
+    }
+  });
+  const uniq = {};
+  Object.keys(m).forEach(k => { uniq[m[k]] = 1; });
+  const cnt = Object.keys(uniq).length;
+  if (!cnt) return 0;
+  a1688 = Object.assign({}, a1688, m);
+  try { lsSet(A1688_KEY, a1688); } catch (e) {}
+  syncedA = cnt;
+  return cnt;
+}
+
 function applyRemote(data) {
   const p = {}, rv = {};
   (data.p || []).forEach(it => {
     const back = String(it[0] || ''), mer = String(it[1] || '');
     if (ORDER_RE.test(back) && ORDER_RE.test(mer)) { p[mer] = back; rv[back] = mer; }
   });
-  if (!Object.keys(p).length) return 0;
-  pairs = p; revTbl = rv;
-  lsSet(K.pairs, pairs); lsSet(K.rev, revTbl);
-  buildRev(); renderMapCount();
+  if (Object.keys(p).length) {
+    pairs = p; revTbl = rv;
+    lsSet(K.pairs, pairs); lsSet(K.rev, revTbl);
+    buildRev();
+  }
+  applyRemoteA1688(data.a);
+  renderMapCount();
   if ($('q-input').value) renderQuery();
   if ($('go-input').value) renderGo();
+  if ($('a-input').value) renderAli();
+  renderA1688Count();
   return Object.keys(p).length;
 }
 
@@ -840,8 +870,8 @@ async function syncFromLocalServer() {
     if (!n) throw new Error('电脑端还没有数据');
     const ts = Number(d.v) || Date.now();
     lsSet(SYNC_KEY.ts, ts);
-    setSyncState('已同步 · ' + n + ' 组 · ' + fmtSyncTs(ts));
-    toast('对应关系已更新：' + n + ' 组');
+    setSyncState('已同步 · ' + n + ' 组' + (syncedA ? (' · 1688 ' + syncedA + ' 条') : '') + ' · ' + fmtSyncTs(ts));
+    toast('对应关系已更新：' + n + ' 组' + (syncedA ? ('，1688 ' + syncedA + ' 条') : ''));
   } catch (e) {
     setSyncState('连不上电脑端，检查 WiFi 和电脑上的服务窗口');
   } finally {
@@ -882,16 +912,17 @@ window.addEventListener('message', ev => {
   const ts = Number(d.v) || Date.now();
   lsSet(SYNC_KEY.ts, ts);
   syncBusy = false;
-  setSyncState('已同步 · ' + n + ' 组 · ' + fmtSyncTs(ts));
+  setSyncState('已同步 · ' + n + ' 组' + (syncedA ? (' · 1688 ' + syncedA + ' 条') : '') + ' · ' + fmtSyncTs(ts));
   const line = $('sync-line');
   if (line) line.textContent = '对应关系已同步 · ' + n + ' 组';
-  toast('对应关系已更新：' + n + ' 组');
+  toast('对应关系已更新：' + n + ' 组' + (syncedA ? ('，1688 ' + syncedA + ' 条') : ''));
 });
 
 $('sync-export').addEventListener('click', () => {
   const arr = Object.keys(pairs).map(mer => [pairs[mer], mer]);
   if (!arr.length) { toast('还没有数据', true); return; }
-  const blob = new Blob([JSON.stringify({ type: 'sg-sync', v: Date.now(), n: arr.length, p: arr })], { type: 'application/json' });
+  const arrA = Object.keys(a1688).map(back => [back, String(a1688[back])]);
+  const blob = new Blob([JSON.stringify({ type: 'sg-sync', v: Date.now(), n: arr.length, p: arr, a: arrA, na: arrA.length })], { type: 'application/json' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
   a.download = '单号同步文件.json';
@@ -913,7 +944,7 @@ $('sync-file').addEventListener('change', () => {
       const ts = Number(d.v) || Date.now();
       lsSet(SYNC_KEY.ts, ts);
       setSyncState('已导入 · ' + n + ' 组 · ' + fmtSyncTs(ts));
-      toast('对应关系已更新：' + n + ' 组');
+      toast('对应关系已更新：' + n + ' 组' + (syncedA ? ('，1688 ' + syncedA + ' 条') : ''));
     } catch (e) {
       toast('文件格式不对：' + (e.message || e), true);
     }
