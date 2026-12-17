@@ -50,6 +50,13 @@ label.lbl{display:block; font-size:13px; color:var(--sub); margin:0 0 6px; font-
 }
 .field:focus{border-color:var(--primary); box-shadow:0 0 0 3px rgba(22,93,255,.12);}
 textarea.field{resize:vertical; line-height:1.5; min-height:96px;}
+.pf{display:flex; gap:8px; align-items:stretch;}
+.pf .field{flex:1 1 auto; min-width:0;}
+.btn.paste{
+  flex:0 0 auto; min-height:46px; padding:0 16px; font-size:14px; font-weight:600;
+  background:#EEF3FF; color:var(--primary); border:1px solid #D6E4FF;
+}
+.btn.paste:active{background:#D6E4FF; transform:scale(.98);}
 .hint{font-size:12px; color:var(--muted); margin:6px 0 0;}
 .row{display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;}
 .row .btn{flex:1 1 40%;}
@@ -108,7 +115,7 @@ textarea.field{resize:vertical; line-height:1.5; min-height:96px;}
     <div class="card">
       <div class="card-title"><span class="dot"></span><span>单号双向查询</span></div>
       <label class="lbl" for="q-input">输入 19 位单号（后台单号或商家单号都可以）</label>
-      <input id="q-input" class="field" inputmode="numeric" autocomplete="off" maxlength="30" placeholder="粘贴或输入 19 位数字">
+      <div class="pf"><input id="q-input" class="field" inputmode="numeric" autocomplete="off" maxlength="30" placeholder="粘贴或输入 19 位数字"><button class="btn paste" type="button" id="q-paste">粘贴</button></div>
       <p class="hint" id="q-hint">输入后自动匹配已保存的对应关系</p>
       <p class="hint">1688 的订单号不走对应关系，用「直达」页的「1688 订单直达」打开。</p>
 
@@ -142,7 +149,7 @@ textarea.field{resize:vertical; line-height:1.5; min-height:96px;}
     <div class="card">
       <div class="card-title"><span class="dot teal"></span><span>淘宝订单直达</span></div>
       <label class="lbl" for="go-input">输入订单编号（后台单号 / 商家单号都行）</label>
-      <input id="go-input" class="field" inputmode="numeric" autocomplete="off" maxlength="30" placeholder="粘贴或输入 19 位订单号">
+      <div class="pf"><input id="go-input" class="field" inputmode="numeric" autocomplete="off" maxlength="30" placeholder="粘贴或输入 19 位订单号"><button class="btn paste" type="button" id="go-paste">粘贴</button></div>
       <p class="hint" id="go-hint">填满 19 位后自动匹配对应关系</p>
 
       <div class="item hl" id="go-card" hidden style="margin-top:12px">
@@ -172,7 +179,7 @@ textarea.field{resize:vertical; line-height:1.5; min-height:96px;}
     <div class="card" id="card-1688">
       <div class="card-title"><span class="dot" style="background:#FF6A00"></span><span>1688 订单直达</span></div>
       <label class="lbl" for="a-input">输入订单编号（1688 订单号，或淘宝后台单号 / 商家单号）</label>
-      <input id="a-input" class="field" inputmode="numeric" autocomplete="off" maxlength="30" placeholder="粘贴或输入订单号">
+      <div class="pf"><input id="a-input" class="field" inputmode="numeric" autocomplete="off" maxlength="30" placeholder="粘贴或输入订单号"><button class="btn paste" type="button" id="a-paste">粘贴</button></div>
       <p class="hint" id="a-hint">1688 单号直接开；淘宝单号会自动找绑过的 1688 单</p>
 
       <div class="item hl" id="a-card" hidden style="margin-top:12px">
@@ -447,6 +454,31 @@ document.querySelectorAll('[data-copy]').forEach(b => {
     copyText(val, '单号已复制');
   });
 });
+
+/* ================= 一键粘贴 ================= */
+function pasteInto(inputId) {
+  const el = $(inputId);
+  if (!el) return;
+  el.focus();
+  const finish = txt => {
+    const clean = String(txt || '').replace(/[^0-9]/g, '');
+    if (!clean) { toast('剪贴板里没有数字单号', true); return; }
+    el.value = clean;
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+    toast('已粘贴 ' + clean.length + ' 位');
+  };
+  if (navigator.clipboard && navigator.clipboard.readText) {
+    navigator.clipboard.readText().then(finish).catch(() => {
+      toast('读不到剪贴板，请长按输入框选「粘贴」', true);
+    });
+    return;
+  }
+  toast('这个环境不支持一键粘贴，请长按输入框选「粘贴」', true);
+}
+
+$('q-paste').addEventListener('click', () => pasteInto('q-input'));
+$('go-paste').addEventListener('click', () => pasteInto('go-input'));
+$('a-paste').addEventListener('click', () => pasteInto('a-input'));
 
 /* ================= 订单直达 ================= */
 /* ================= 淘宝订单直达 ================= */
