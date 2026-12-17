@@ -1,0 +1,720 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#165DFF">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="单号工具">
+<meta name="application-name" content="单号工具">
+<title>单号处理工具</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<style>
+:root{
+  --primary:#165DFF; --teal:#0FA9A3; --purple:#722ED1; --warn:#F59E0B; --danger:#F53F3F;
+  --bg:#F2F4F7; --card:#fff; --text:#1D2129; --sub:#4E5969; --muted:#86909C; --line:#E5E6EB;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+html,body{margin:0;padding:0;}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  background:var(--bg); color:var(--text); font-size:15px; line-height:1.55;
+  -webkit-text-size-adjust:100%; padding-bottom:calc(68px + env(safe-area-inset-bottom));
+}
+header{
+  position:sticky; top:0; z-index:30;
+  background:linear-gradient(135deg,#165DFF 0%,#2E8BF5 55%,#36CFC9 100%);
+  color:#fff; padding:calc(12px + env(safe-area-inset-top)) 16px 12px;
+  box-shadow:0 2px 12px rgba(22,93,255,.25);
+}
+header h1{margin:0; font-size:17px; font-weight:700; letter-spacing:.3px;}
+header p{margin:2px 0 0; font-size:12px; opacity:.85;}
+main{padding:12px 12px 4px;}
+.page{display:none;}
+.page.active{display:block; animation:fade .18s ease;}
+@keyframes fade{from{opacity:0; transform:translateY(4px)}to{opacity:1; transform:none}}
+.card{background:var(--card); border-radius:14px; padding:14px; margin-bottom:12px; box-shadow:0 2px 10px rgba(0,0,0,.05);}
+.card-title{display:flex; align-items:center; gap:8px; font-size:15px; font-weight:700; margin:0 0 10px;}
+.dot{width:6px; height:16px; border-radius:3px; background:var(--primary); display:inline-block;}
+.dot.teal{background:var(--teal);} .dot.purple{background:var(--purple);}
+label.lbl{display:block; font-size:13px; color:var(--sub); margin:0 0 6px; font-weight:600;}
+.field{
+  width:100%; border:1px solid var(--line); border-radius:10px; padding:11px 12px;
+  font-size:16px; font-family:inherit; color:var(--text); background:#fff; outline:none;
+  transition:border-color .15s, box-shadow .15s; -webkit-appearance:none;
+}
+.field:focus{border-color:var(--primary); box-shadow:0 0 0 3px rgba(22,93,255,.12);}
+textarea.field{resize:vertical; line-height:1.5; min-height:96px;}
+.hint{font-size:12px; color:var(--muted); margin:6px 0 0;}
+.row{display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;}
+.row .btn{flex:1 1 40%;}
+.btn{
+  display:inline-flex; align-items:center; justify-content:center; gap:6px;
+  border:none; border-radius:10px; padding:12px 14px; min-height:46px;
+  font-size:15px; font-weight:600; font-family:inherit;
+  background:var(--primary); color:#fff; cursor:pointer; transition:transform .08s, opacity .15s;
+}
+.btn:active{transform:scale(.98); opacity:.9;}
+.btn.teal{background:var(--teal);} .btn.purple{background:var(--purple);}
+.btn.ghost{background:#F2F3F5; color:var(--sub);} .btn.danger{background:#FFECE8; color:var(--danger);}
+.btn.sm{min-height:34px; padding:6px 10px; font-size:13px; border-radius:8px; font-weight:500;}
+.btn.block{width:100%; flex:1 1 100%;}
+.result{margin-top:12px;}
+.item{
+  background:#fff; border:1px solid var(--line); border-radius:12px;
+  padding:11px 12px; margin-bottom:9px;
+}
+.item.hl{border-left:3px solid var(--primary); background:#F7FAFF;}
+.line{display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:6px;}
+.line .txt{font-size:13px; color:var(--sub); word-break:break-all; flex:1;}
+.line .txt em{font-style:normal; color:var(--muted);}
+.tabbar{
+  position:fixed; left:0; right:0; bottom:0; z-index:40;
+  display:grid; grid-template-columns:repeat(3,1fr);
+  background:rgba(255,255,255,.97); backdrop-filter:blur(10px);
+  border-top:1px solid var(--line); padding-bottom:env(safe-area-inset-bottom);
+}
+.tab{
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px;
+  padding:9px 0 8px; border:none; background:none; color:var(--muted);
+  font-size:12px; font-family:inherit; cursor:pointer;
+}
+.tab i{font-style:normal; font-size:20px; line-height:1;}
+.tab.active{color:var(--primary); font-weight:600;}
+#toast{
+  position:fixed; left:50%; bottom:calc(86px + env(safe-area-inset-bottom)); transform:translate(-50%,10px);
+  background:rgba(29,33,41,.92); color:#fff; font-size:13px; padding:9px 16px; border-radius:20px;
+  z-index:60; opacity:0; pointer-events:none; transition:opacity .2s, transform .2s; max-width:80vw; text-align:center;
+}
+#toast.show{opacity:1; transform:translate(-50%,0);}
+#toast.err{background:rgba(245,63,63,.95);}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>单号与快递信息处理工具</h1>
+  <p id="sync-line">数据保存在本机浏览器</p>
+</header>
+
+<main>
+  <!-- ===== 视图：单号双向查询 ===== -->
+  <section class="page active" id="page-query">
+    <div class="card">
+      <div class="card-title"><span class="dot"></span><span>单号双向查询</span></div>
+      <label class="lbl" for="q-input">输入 19 位单号（后台单号或商家单号都可以）</label>
+      <input id="q-input" class="field" inputmode="numeric" autocomplete="off" maxlength="30" placeholder="粘贴或输入 19 位数字">
+      <p class="hint" id="q-hint">输入后自动匹配已保存的对应关系</p>
+
+      <div class="result" id="q-result" hidden>
+        <div class="item hl">
+          <div class="line">
+            <span class="txt"><em>商家单号（淘宝订单号）</em><br><span id="q-merchant" style="font-size:15px;font-weight:700;color:#1D2129">—</span></span>
+            <button class="btn sm teal" data-copy="q-merchant">复制</button>
+          </div>
+          <div class="line" style="margin-bottom:0">
+            <span class="txt"><em>后台单号</em><br><span id="q-backend" style="font-size:15px;font-weight:700;color:#1D2129">—</span></span>
+            <button class="btn sm purple" data-copy="q-backend">复制</button>
+          </div>
+        </div>
+        <div class="row">
+          <button class="btn" id="q-open-order">打开订单详情</button>
+          <button class="btn teal" id="q-open-logi">打开物流详情</button>
+        </div>
+        <div class="row">
+          <button class="btn ghost" id="q-clear">清空</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== 视图：订单直达 ===== -->
+  <section class="page" id="page-pick">
+    <div class="card">
+      <div class="card-title"><span class="dot teal"></span><span>订单直达</span></div>
+      <label class="lbl" for="go-input">输入订单编号（后台单号 / 商家单号都行）</label>
+      <input id="go-input" class="field" inputmode="numeric" autocomplete="off" maxlength="30" placeholder="粘贴或输入 19 位订单号">
+      <p class="hint" id="go-hint">填满 19 位后自动匹配对应关系</p>
+
+      <div class="item hl" id="go-card" hidden style="margin-top:12px">
+        <div class="line">
+          <span class="txt"><em>商家单号（淘宝订单号）</em><br><span id="go-merchant" style="font-size:15px;font-weight:700;color:#1D2129">—</span></span>
+          <button class="btn sm teal" data-copy="go-merchant">复制</button>
+        </div>
+        <div class="line" style="margin-bottom:0">
+          <span class="txt"><em>后台单号</em><br><span id="go-backend" style="font-size:15px;font-weight:700;color:#1D2129">—</span></span>
+          <button class="btn sm purple" data-copy="go-backend">复制</button>
+        </div>
+      </div>
+
+      <div class="row">
+        <button class="btn block" id="go-open-app">打开淘宝订单</button>
+      </div>
+      <div class="row">
+        <button class="btn ghost" id="go-open-web">用网页打开</button>
+        <button class="btn ghost" id="go-clear">清空</button>
+      </div>
+      <label style="display:flex;align-items:center;gap:9px;margin-top:14px;font-size:13px;color:var(--sub)">
+        <input type="checkbox" id="go-auto" style="width:19px;height:19px;accent-color:#165DFF">
+        <span>填满 19 位就自动打开订单</span>
+      </label>
+    </div>
+  </section>
+
+  <!-- ===== 视图：对应关系 ===== -->
+  <section class="page" id="page-set">
+    <div class="card">
+      <div class="card-title"><span class="dot purple"></span><span>单号对应关系</span></div>
+      <label class="lbl" for="map-input">每行两个（后台单号 空格 商家单号）</label>
+      <textarea id="map-input" class="field" rows="5" placeholder="2867475361334635662 4672741971248541422&#10;4672459298070138404 4672735200375541422"></textarea>
+      <div class="row">
+        <button class="btn purple" id="map-save">保存对应关系</button>
+        <button class="btn ghost" id="map-export">导出（复制）</button>
+      </div>
+      <div class="row">
+        <button class="btn danger" id="map-clear">清空已保存</button>
+      </div>
+      <p class="hint" id="map-count">已保存 0 组</p>
+      <p class="hint">换手机或和别的设备互通：点「导出」复制全部，粘到另一台设备的这个输入框里再「保存」即可。</p>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span class="dot teal"></span><span>与电脑端同步</span></div>
+      <p class="hint" id="sync-state" style="margin-top:0">尚未同步</p>
+      <label class="lbl" for="sync-addr" style="margin-top:10px">电脑端地址（启动窗口里打印的那个）</label>
+      <input id="sync-addr" class="field" autocomplete="off" inputmode="url" placeholder="http://192.168.1.8:8388">
+      <div class="row">
+        <button class="btn ghost" id="sync-save-addr">保存地址</button>
+        <button class="btn teal" id="sync-now">立即从电脑端同步</button>
+      </div>
+      <div class="row">
+        <button class="btn ghost" id="sync-export">导出同步文件</button>
+        <button class="btn ghost" id="sync-import">导入同步文件</button>
+      </div>
+      <input type="file" id="sync-file" accept=".json,application/json" style="display:none">
+      <p class="hint">同步一次后，数据就存在手机本地：电脑关机、或不在同一个 WiFi，手机端照样能用；回到家里连上 WiFi 再点一次同步即可更新。</p>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span class="dot"></span><span>安装到手机桌面</span></div>
+      <div id="install-android" hidden>
+        <p class="hint" style="margin-top:0">装到桌面后，图标一点直接全屏打开，和普通 App 一样。</p>
+        <button class="btn block" id="install-btn">立即安装到桌面</button>
+      </div>
+      <div id="install-ios">
+        <p class="hint" style="line-height:1.85;margin-top:0">
+          iPhone / iPad（Safari）：底部「分享」→ 下滑找到「添加到主屏幕」→ 右上角「添加」。<br>
+          安卓（Chrome / 夸克 / 手机自带浏览器）：右上角菜单 →「添加到主屏幕 / 安装应用」。
+        </p>
+      </div>
+      <p class="hint" id="install-state" style="color:var(--teal)"></p>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span class="dot teal"></span><span>使用说明</span></div>
+      <div class="hint" style="line-height:1.85">
+        · 对应关系以电脑端为准：连同一个 WiFi 时点「立即从电脑端同步」更新，更新后这里会提示「对应关系已更新」；平时离线也能正常用。清理浏览器数据会一起清掉，重要数据在电脑端导一份 CSV 备份。<br>
+        · 打开订单 / 物流需要浏览器里已登录淘宝账号，否则会先跳到登录页。
+      </div>
+    </div>
+  </section>
+</main>
+
+<nav class="tabbar">
+  <button class="tab active" data-tab="query"><i>🔍</i><span>查询</span></button>
+  <button class="tab" data-tab="pick"><i>🎯</i><span>直达</span></button>
+  <button class="tab" data-tab="set"><i>⚙️</i><span>对应关系</span></button>
+</nav>
+
+<div id="toast"></div>
+
+<script>
+/* ================= 基础工具 ================= */
+const $ = id => document.getElementById(id);
+const ORDER_RE = /^\d{19}$/;
+const ORDER_URL = n => 'https://h5.m.taobao.com/mlapp/odetail.html?bizOrderId=' + n;
+const LOGI_URL  = n => 'https://market.m.taobao.com/app/dinamic/pc-trade-logistics/home.html?spm=tbpc.orderdetail.order_logistics.1.75cf6aa6mjujq0&orderId=' + n;
+
+let toastTimer = null;
+function toast(msg, isErr) {
+  const t = $('toast');
+  t.textContent = msg;
+  t.className = isErr ? 'show err' : 'show';
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { t.className = ''; }, 1800);
+}
+
+function legacyCopy(text) {
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.setAttribute('readonly', '');
+  ta.style.cssText = 'position:fixed;top:0;left:-9999px;opacity:0';
+  document.body.appendChild(ta);
+  ta.select();
+  ta.setSelectionRange(0, ta.value.length);
+  let ok = false;
+  try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+  document.body.removeChild(ta);
+  if (!ok) throw new Error('copy failed');
+}
+
+async function copyText(text, okMsg) {
+  if (!text) { toast('没有可复制的内容', true); return; }
+  try {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(text);
+    } else {
+      legacyCopy(text);
+    }
+    toast(okMsg || '已复制');
+  } catch (e) {
+    try { legacyCopy(text); toast(okMsg || '已复制'); }
+    catch (_) { toast('复制失败，请长按手动复制', true); }
+  }
+}
+
+/* ================= 本地存储 ================= */
+const K = { pairs: 'sg_mob_pairs', rev: 'sg_mob_rev' };
+
+/* 内置对应关系（由原工具导出，首次打开即生效） */
+const SEED_ORDER = {};   // 商家单号 -> 后台单号
+const SEED_REV = {};     // 后台单号 -> 商家单号
+
+function lsGet(key, def) {
+  try {
+    const v = localStorage.getItem(key);
+    return v ? JSON.parse(v) : def;
+  } catch (e) { return def; }
+}
+function lsSet(key, val) {
+  try { localStorage.setItem(key, JSON.stringify(val)); return true; }
+  catch (e) { toast('本机存储不可用，刷新后数据会丢失', true); return false; }
+}
+
+let pairs = Object.assign({}, SEED_ORDER, lsGet(K.pairs, {}) || {});
+let revTbl = Object.assign({}, SEED_REV, lsGet(K.rev, {}) || {});
+let revIndex = {};
+function buildRev() {
+  revIndex = Object.assign({}, revTbl);
+  Object.keys(pairs).forEach(m => { if (!revIndex[pairs[m]]) revIndex[pairs[m]] = m; });
+}
+buildRev();
+
+/* ================= Tab 切换 ================= */
+document.querySelectorAll('.tab').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    $('page-' + btn.dataset.tab).classList.add('active');
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  });
+});
+
+/* ================= 单号双向查询 ================= */
+let qMerchant = '', qBackend = '';
+
+function resolveOrder(v) {
+  if (revIndex[v]) return { merchant: revIndex[v], backend: v, from: 'backend' };
+  if (pairs[v]) return { merchant: v, backend: pairs[v], from: 'merchant' };
+  return { merchant: v, backend: '', from: 'none' };
+}
+
+function renderQuery() {
+  const v = ($('q-input').value || '').replace(/[\s\u3000]/g, '');
+  const hint = $('q-hint');
+  qMerchant = ''; qBackend = '';
+
+  if (!v) {
+    $('q-result').hidden = true;
+    hint.textContent = '输入后自动匹配已保存的对应关系';
+    hint.style.color = '';
+    return;
+  }
+  if (!ORDER_RE.test(v)) {
+    $('q-result').hidden = true;
+    hint.textContent = '当前 ' + v.length + ' 位，需要 19 位数字单号';
+    hint.style.color = 'var(--danger)';
+    return;
+  }
+
+  const r = resolveOrder(v);
+  qMerchant = r.merchant;
+  qBackend = r.backend;
+
+  if (r.from === 'backend') {
+    hint.textContent = '识别为后台单号，已匹配商家单号';
+    hint.style.color = 'var(--teal)';
+  } else if (r.from === 'merchant') {
+    hint.textContent = '识别为商家单号，已匹配后台单号';
+    hint.style.color = 'var(--teal)';
+  } else {
+    hint.textContent = '没有对应关系记录，按这个单号直接打开';
+    hint.style.color = 'var(--warn)';
+  }
+
+  $('q-merchant').textContent = qMerchant || '—';
+  $('q-backend').textContent = qBackend || '未记录';
+  $('q-result').hidden = false;
+}
+
+$('q-input').addEventListener('input', renderQuery);
+$('q-clear').addEventListener('click', () => {
+  $('q-input').value = '';
+  renderQuery();
+});
+$('q-open-order').addEventListener('click', () => {
+  const n = qMerchant || qBackend;
+  if (!ORDER_RE.test(n || '')) { toast('请先输入完整单号', true); return; }
+  window.open(ORDER_URL(n), '_blank');
+});
+$('q-open-logi').addEventListener('click', () => {
+  const n = qMerchant || qBackend;
+  if (!ORDER_RE.test(n || '')) { toast('请先输入完整单号', true); return; }
+  window.open(LOGI_URL(n), '_blank');
+});
+document.querySelectorAll('[data-copy]').forEach(b => {
+  b.addEventListener('click', () => {
+    const val = $(b.dataset.copy).textContent;
+    if (!val || val === '—' || val === '未记录') { toast('没有可复制的单号', true); return; }
+    copyText(val, '单号已复制');
+  });
+});
+
+/* ================= 订单直达 ================= */
+const AUTO_KEY = 'sg_mob_auto';
+let goMerchant = '', goBackend = '', lastAutoOpened = '';
+
+function renderGo() {
+  const v = ($('go-input').value || '').replace(/[\s\u3000]/g, '');
+  const hint = $('go-hint');
+  goMerchant = ''; goBackend = '';
+
+  if (!v) {
+    $('go-card').hidden = true;
+    hint.textContent = '填满 19 位后自动匹配对应关系';
+    hint.style.color = '';
+    lastAutoOpened = '';
+    return;
+  }
+  if (!ORDER_RE.test(v)) {
+    $('go-card').hidden = true;
+    hint.textContent = '当前 ' + v.length + ' 位，需要 19 位数字单号';
+    hint.style.color = 'var(--danger)';
+    lastAutoOpened = '';
+    return;
+  }
+
+  const r = resolveOrder(v);
+  goMerchant = r.merchant;
+  goBackend = r.backend;
+
+  if (r.from === 'backend') {
+    hint.textContent = '识别为后台单号，已换成淘宝订单号';
+    hint.style.color = 'var(--teal)';
+  } else if (r.from === 'merchant') {
+    hint.textContent = '识别为商家单号，已匹配后台单号';
+    hint.style.color = 'var(--teal)';
+  } else {
+    hint.textContent = '没有对应关系记录，直接按这个单号打开';
+    hint.style.color = 'var(--warn)';
+  }
+
+  $('go-merchant').textContent = goMerchant || '—';
+  $('go-backend').textContent = goBackend || '未记录';
+  $('go-card').hidden = false;
+
+  if ($('go-auto').checked && v !== lastAutoOpened) {
+    lastAutoOpened = v;
+    setTimeout(() => openInTaobaoApp(goMerchant), 260);
+  }
+}
+
+function openInTaobaoApp(orderNo) {
+  if (!ORDER_RE.test(orderNo || '')) { toast('没有可打开的有效单号', true); return; }
+  const web = ORDER_URL(orderNo);
+  const scheme = 'tbopen://m.taobao.com/tbopen/index.html?action=ali.open.nav&h5Url=' + encodeURIComponent(web);
+
+  let left = false;
+  const mark = () => { left = true; };
+  document.addEventListener('visibilitychange', mark, { once: true });
+  window.addEventListener('pagehide', mark, { once: true });
+  window.addEventListener('blur', mark, { once: true });
+
+  const a = document.createElement('a');
+  a.href = scheme;
+  a.style.display = 'none';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+
+  setTimeout(() => {
+    if (!left && !document.hidden) {
+      toast('没唤起淘宝 App，改用网页打开');
+      window.open(web, '_blank');
+    }
+  }, 1700);
+}
+
+$('go-input').addEventListener('input', renderGo);
+$('go-open-app').addEventListener('click', () => {
+  const v = ($('go-input').value || '').replace(/[\s\u3000]/g, '');
+  if (!ORDER_RE.test(v)) { toast('请先输入完整的 19 位订单号', true); return; }
+  openInTaobaoApp(goMerchant || v);
+});
+$('go-open-web').addEventListener('click', () => {
+  const v = ($('go-input').value || '').replace(/[\s\u3000]/g, '');
+  if (!ORDER_RE.test(v)) { toast('请先输入完整的 19 位订单号', true); return; }
+  window.open(ORDER_URL(goMerchant || v), '_blank');
+});
+$('go-clear').addEventListener('click', () => {
+  $('go-input').value = '';
+  renderGo();
+});
+$('go-auto').checked = lsGet(AUTO_KEY, false) === true;
+$('go-auto').addEventListener('change', () => {
+  lsSet(AUTO_KEY, $('go-auto').checked);
+  if ($('go-auto').checked && ORDER_RE.test(($('go-input').value || '').trim())) {
+    lastAutoOpened = '';
+    renderGo();
+  }
+});
+
+/* ================= 对应关系 ================= */
+function renderMapCount() {
+  const n = Object.keys(pairs).length;
+  $('map-count').textContent = '已保存 ' + n + ' 组';
+  $('map-count').style.color = n ? 'var(--teal)' : 'var(--muted)';
+}
+
+$('map-save').addEventListener('click', () => {
+  const raw = $('map-input').value.trim();
+  if (!raw) { toast('请先粘贴对应关系', true); return; }
+  let ok = 0, bad = 0;
+  raw.split('\n').forEach(line => {
+    if (!line.trim()) return;
+    const p = line.trim().split(/[\s\u3000]+/).filter(Boolean);
+    if (p.length >= 2 && ORDER_RE.test(p[0]) && ORDER_RE.test(p[1])) {
+      pairs[p[1]] = p[0];
+      revTbl[p[0]] = p[1];
+      ok++;
+    } else bad++;
+  });
+  buildRev();
+  lsSet(K.pairs, pairs);
+  lsSet(K.rev, revTbl);
+  renderMapCount();
+  if ($('q-input').value) renderQuery();
+  if ($('go-input').value) renderGo();
+  toast('保存 ' + ok + ' 组' + (bad ? '，忽略 ' + bad + ' 行' : ''));
+});
+
+$('map-export').addEventListener('click', () => {
+  const names = Object.keys(pairs);
+  if (!names.length) { toast('还没有保存任何对应关系', true); return; }
+  const text = names.map(m => pairs[m] + '\t' + m).join('\n');
+  copyText(text, '已复制 ' + names.length + ' 组（后台单号 + 商家单号）');
+});
+
+$('map-clear').addEventListener('click', () => {
+  const n = Object.keys(pairs).length;
+  if (!n) { toast('还没有保存任何对应关系', true); return; }
+  if (!confirm('确定清空全部 ' + n + ' 组对应关系？')) return;
+  pairs = {}; revTbl = {}; buildRev();
+  lsSet(K.pairs, pairs);
+  lsSet(K.rev, revTbl);
+  renderMapCount();
+  $('map-input').value = '';
+  toast('已清空');
+});
+
+/* ================= 安装 / 离线 ================= */
+let deferredPrompt = null;
+const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  deferredPrompt = e;
+  const box = $('install-android');
+  if (box) box.hidden = false;
+});
+
+document.addEventListener('DOMContentLoaded', () => {
+  if (isStandalone) {
+    const s = $('install-state');
+    if (s) s.textContent = '当前已是桌面 App 模式运行。';
+    const ios = $('install-ios');
+    if (ios) ios.hidden = true;
+  }
+  const btn = $('install-btn');
+  if (btn) {
+    btn.addEventListener('click', async () => {
+      if (!deferredPrompt) { toast('请用浏览器菜单里的「添加到主屏幕」', true); return; }
+      deferredPrompt.prompt();
+      const r = await deferredPrompt.userChoice;
+      deferredPrompt = null;
+      $('install-android').hidden = true;
+      toast(r.outcome === 'accepted' ? '已添加到桌面' : '已取消');
+    });
+  }
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  }
+});
+
+/* ================= 与电脑端同步 ================= */
+const SYNC_KEY = { addr: 'sg_mob_addr', ts: 'sg_mob_sync_ts' };
+let syncBusy = false;
+
+function fmtSyncTs(ts) {
+  const d = new Date(ts), p = n => String(n).padStart(2, '0');
+  return (d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+}
+function setSyncState(msg) { const el = $('sync-state'); if (el) el.textContent = msg; }
+function pcBase() { return (lsGet(SYNC_KEY.addr, '') || '').trim().replace(/\/+$/, ''); }
+
+function applyRemote(data) {
+  const p = {}, rv = {};
+  (data.p || []).forEach(it => {
+    const back = String(it[0] || ''), mer = String(it[1] || '');
+    if (ORDER_RE.test(back) && ORDER_RE.test(mer)) { p[mer] = back; rv[back] = mer; }
+  });
+  if (!Object.keys(p).length) return 0;
+  pairs = p; revTbl = rv;
+  lsSet(K.pairs, pairs); lsSet(K.rev, revTbl);
+  buildRev(); renderMapCount();
+  if ($('q-input').value) renderQuery();
+  if ($('go-input').value) renderGo();
+  return Object.keys(p).length;
+}
+
+async function syncFromLocalServer() {
+  if (syncBusy) return;
+  syncBusy = true;
+  setSyncState('正在读取电脑端数据…');
+  try {
+    const r = await fetch('/api/state', { cache: 'no-store' });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const d = await r.json();
+    const n = applyRemote(d);
+    if (!n) throw new Error('电脑端还没有数据');
+    const ts = Number(d.v) || Date.now();
+    lsSet(SYNC_KEY.ts, ts);
+    setSyncState('已同步 · ' + n + ' 组 · ' + fmtSyncTs(ts));
+    toast('对应关系已更新：' + n + ' 组');
+  } catch (e) {
+    setSyncState('连不上电脑端，检查 WiFi 和电脑上的服务窗口');
+  } finally {
+    syncBusy = false;
+  }
+}
+
+function syncViaBridge() {
+  const base = pcBase();
+  if (!base) { setSyncState('先填电脑端地址，例如 http://192.168.1.8:8388'); toast('请先填电脑端地址', true); return; }
+  if (syncBusy) return;
+  syncBusy = true;
+  setSyncState('正在打开电脑端同步窗口…');
+  const w = window.open(base + '/sync.html?t=' + Date.now(), '_blank');
+  if (!w) {
+    syncBusy = false;
+    setSyncState('浏览器拦截了弹出窗口，允许后重试');
+    toast('请允许弹出窗口', true);
+    return;
+  }
+  setTimeout(() => {
+    if (syncBusy) {
+      syncBusy = false;
+      setSyncState('没收到电脑端数据（检查 WiFi 和地址）');
+    }
+  }, 20000);
+}
+
+window.addEventListener('message', ev => {
+  const base = pcBase();
+  if (!base) return;
+  let origin = '';
+  try { origin = new URL(base).origin; } catch (e) { return; }
+  if (ev.origin !== origin) return;
+  const d = ev.data;
+  if (!d || d.type !== 'sg-sync' || !Array.isArray(d.p)) return;
+  const n = applyRemote(d);
+  const ts = Number(d.v) || Date.now();
+  lsSet(SYNC_KEY.ts, ts);
+  syncBusy = false;
+  setSyncState('已同步 · ' + n + ' 组 · ' + fmtSyncTs(ts));
+  const line = $('sync-line');
+  if (line) line.textContent = '对应关系已同步 · ' + n + ' 组';
+  toast('对应关系已更新：' + n + ' 组');
+});
+
+$('sync-export').addEventListener('click', () => {
+  const arr = Object.keys(pairs).map(mer => [pairs[mer], mer]);
+  if (!arr.length) { toast('还没有数据', true); return; }
+  const blob = new Blob([JSON.stringify({ type: 'sg-sync', v: Date.now(), n: arr.length, p: arr })], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = '单号同步文件.json';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+  toast('已导出 ' + arr.length + ' 组');
+});
+
+$('sync-import').addEventListener('click', () => $('sync-file').click());
+$('sync-file').addEventListener('change', () => {
+  const f = $('sync-file').files && $('sync-file').files[0];
+  if (!f) return;
+  const fr = new FileReader();
+  fr.onload = () => {
+    try {
+      const d = JSON.parse(String(fr.result));
+      const n = applyRemote(d);
+      if (!n) throw new Error('文件里没有有效数据');
+      const ts = Number(d.v) || Date.now();
+      lsSet(SYNC_KEY.ts, ts);
+      setSyncState('已导入 · ' + n + ' 组 · ' + fmtSyncTs(ts));
+      toast('对应关系已更新：' + n + ' 组');
+    } catch (e) {
+      toast('文件格式不对：' + (e.message || e), true);
+    }
+    $('sync-file').value = '';
+  };
+  fr.readAsText(f, 'utf-8');
+});
+
+/* ================= 初始化 ================= */
+renderMapCount();
+(function initSync() {
+  const addrBox = $('sync-addr');
+  const base = pcBase();
+  if (base && addrBox) addrBox.value = base;
+  $('sync-save-addr').addEventListener('click', () => {
+    let v = (addrBox.value || '').trim();
+    if (!v) { toast('请填电脑端地址', true); return; }
+    if (!/^https?:\/\//i.test(v)) v = 'http://' + v;
+    v = v.replace(/\/+$/, '');
+    lsSet(SYNC_KEY.addr, v);
+    addrBox.value = v;
+    toast('地址已保存');
+  });
+  $('sync-now').addEventListener('click', () => {
+    let v = (addrBox.value || '').trim();
+    if (v) {
+      if (!/^https?:\/\//i.test(v)) v = 'http://' + v;
+      v = v.replace(/\/+$/, '');
+      if (v !== pcBase()) { lsSet(SYNC_KEY.addr, v); addrBox.value = v; }
+    }
+    if (location.protocol === 'http:') syncFromLocalServer();
+    else syncViaBridge();
+  });
+  const lastTs = Number(lsGet(SYNC_KEY.ts, 0)) || 0;
+  if (lastTs) setSyncState('上次同步 · ' + fmtSyncTs(lastTs));
+  if (location.protocol === 'http:') setTimeout(() => syncFromLocalServer(), 500);
+})();
+</script>
+</body>
+</html>
