@@ -64,12 +64,6 @@ textarea.field{resize:vertical; line-height:1.5; min-height:96px;}
 .btn.ghost{background:#F2F3F5; color:var(--sub);} .btn.danger{background:#FFECE8; color:var(--danger);}
 .btn.sm{min-height:34px; padding:6px 10px; font-size:13px; border-radius:8px; font-weight:500;}
 .btn.block{width:100%; flex:1 1 100%;}
-.seg{display:flex; gap:6px; background:#F2F3F5; border-radius:10px; padding:4px; margin:0 0 12px;}
-.seg-btn{flex:1; border:none; background:none; font-family:inherit; font-size:14px; font-weight:600; color:var(--sub); padding:9px 0; border-radius:8px; cursor:pointer; transition:background .15s,color .15s;}
-.seg-btn.active{background:#fff; color:var(--primary); box-shadow:0 1px 4px rgba(0,0,0,.10);}
-.tag{display:inline-block; font-size:11px; font-weight:600; padding:1px 6px; border-radius:4px; vertical-align:middle; margin-left:6px;}
-.tag.tb{background:#FFF1E8; color:#FF5B00;}
-.tag.ali{background:#FFEDE9; color:#FF6A00;}
 .result{margin-top:12px;}
 .item{
   background:#fff; border:1px solid var(--line); border-radius:12px;
@@ -116,7 +110,7 @@ textarea.field{resize:vertical; line-height:1.5; min-height:96px;}
       <label class="lbl" for="q-input">输入 19 位单号（后台单号或商家单号都可以）</label>
       <input id="q-input" class="field" inputmode="numeric" autocomplete="off" maxlength="30" placeholder="粘贴或输入 19 位数字">
       <p class="hint" id="q-hint">输入后自动匹配已保存的对应关系</p>
-      <p class="hint">1688 的订单号不走对应关系，切到「直达」页选 1688 直接打开。</p>
+      <p class="hint">1688 的订单号不走对应关系，用「直达」页的「1688 订单直达」打开。</p>
 
       <div class="result" id="q-result" hidden>
         <div class="item hl">
@@ -142,14 +136,12 @@ textarea.field{resize:vertical; line-height:1.5; min-height:96px;}
   </section>
 
   <!-- ===== 视图：订单直达 ===== -->
+
+  <!-- ===== 视图：订单直达 ===== -->
   <section class="page" id="page-pick">
     <div class="card">
-      <div class="card-title"><span class="dot teal"></span><span>订单直达</span></div>
-      <div class="seg" id="go-plat">
-        <button class="seg-btn active" data-plat="tb">淘宝</button>
-        <button class="seg-btn" data-plat="ali">1688</button>
-      </div>
-      <label class="lbl" for="go-input" id="go-label">输入订单编号（后台单号 / 商家单号都行）</label>
+      <div class="card-title"><span class="dot teal"></span><span>淘宝订单直达</span></div>
+      <label class="lbl" for="go-input">输入订单编号（后台单号 / 商家单号都行）</label>
       <input id="go-input" class="field" inputmode="numeric" autocomplete="off" maxlength="30" placeholder="粘贴或输入 19 位订单号">
       <p class="hint" id="go-hint">填满 19 位后自动匹配对应关系</p>
 
@@ -171,17 +163,31 @@ textarea.field{resize:vertical; line-height:1.5; min-height:96px;}
         <button class="btn ghost" id="go-open-web">用网页打开</button>
         <button class="btn ghost" id="go-clear">清空</button>
       </div>
-      <div class="row" id="go-ali-row" hidden>
-        <button class="btn ghost block" id="go-open-list">打开 1688 我的订单（不填单号也能进）</button>
-      </div>
       <label style="display:flex;align-items:center;gap:9px;margin-top:14px;font-size:13px;color:var(--sub)">
         <input type="checkbox" id="go-auto" style="width:19px;height:19px;accent-color:#165DFF">
-        <span id="go-auto-txt">填满 19 位就自动打开订单</span>
+        <span>填满 19 位就自动打开订单</span>
       </label>
     </div>
-  </section>
 
-  <!-- ===== 视图：对应关系 ===== -->
+    <div class="card" id="card-1688">
+      <div class="card-title"><span class="dot" style="background:#FF6A00"></span><span>1688 订单直达</span></div>
+      <label class="lbl" for="a-input">输入 1688 订单号（订单详情页标题下方那串数字）</label>
+      <input id="a-input" class="field" inputmode="numeric" autocomplete="off" maxlength="30" placeholder="粘贴或输入 1688 订单号">
+      <p class="hint" id="a-hint">填好订单号，点下面的按钮直接打开那笔单</p>
+
+      <div class="row">
+        <button class="btn block" id="a-open-app" style="background:#FF6A00">打开 1688 订单</button>
+      </div>
+      <div class="row">
+        <button class="btn ghost" id="a-open-web">用网页打开</button>
+        <button class="btn ghost" id="a-clear">清空</button>
+      </div>
+      <div class="row">
+        <button class="btn ghost block" id="a-open-list">打开 1688 我的订单（不填单号也能进）</button>
+      </div>
+    </div>
+  </section>
+<!-- ===== 视图：对应关系 ===== -->
   <section class="page" id="page-set">
     <div class="card">
       <div class="card-title"><span class="dot purple"></span><span>单号对应关系</span></div>
@@ -389,9 +395,9 @@ $('q-clear').addEventListener('click', () => {
 $('q-to-1688').addEventListener('click', () => {
   const v = ($('q-input').value || '').replace(/[\s\u3000]/g, '');
   document.querySelector('.tab[data-tab="pick"]').click();
-  setPlat('ali');
-  $('go-input').value = v;
-  renderGo();
+  $('a-input').value = v;
+  renderAli();
+  setTimeout(() => { const el = $('card-1688'); if (el) el.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 120);
 });
 $('q-open-order').addEventListener('click', () => {
   const n = qMerchant || qBackend;
@@ -412,36 +418,9 @@ document.querySelectorAll('[data-copy]').forEach(b => {
 });
 
 /* ================= 订单直达 ================= */
+/* ================= 淘宝订单直达 ================= */
 const AUTO_KEY = 'sg_mob_auto';
-const PLAT_KEY = 'sg_mob_plat';
 let goMerchant = '', goBackend = '', lastAutoOpened = '';
-let plat = lsGet(PLAT_KEY, 'tb') === 'ali' ? 'ali' : 'tb';
-
-function applyPlatUI() {
-  document.querySelectorAll('#go-plat .seg-btn').forEach(b => {
-    b.classList.toggle('active', b.dataset.plat === plat);
-  });
-  const ali = plat === 'ali';
-  $('go-label').textContent = ali
-    ? '输入 1688 订单编号（订单详情页标题下方那串数字）'
-    : '输入订单编号（后台单号 / 商家单号都行）';
-  $('go-input').placeholder = ali ? '粘贴或输入 1688 订单号' : '粘贴或输入 19 位订单号';
-  $('go-open-app').textContent = ali ? '打开 1688 订单' : '打开淘宝订单';
-  $('go-ali-row').hidden = !ali;
-  $('go-auto-txt').textContent = ali ? '填完就自动打开 1688 订单' : '填满 19 位就自动打开订单';
-}
-
-function setPlat(p) {
-  plat = p === 'ali' ? 'ali' : 'tb';
-  lsSet(PLAT_KEY, plat);
-  lastAutoOpened = '';
-  applyPlatUI();
-  renderGo();
-}
-
-document.querySelectorAll('#go-plat .seg-btn').forEach(b => {
-  b.addEventListener('click', () => setPlat(b.dataset.plat));
-});
 
 function renderGo() {
   const v = ($('go-input').value || '').replace(/[\s\u3000]/g, '');
@@ -450,32 +429,11 @@ function renderGo() {
 
   if (!v) {
     $('go-card').hidden = true;
-    hint.textContent = plat === 'ali'
-      ? '填 1688 订单号直接打开（10~25 位数字）'
-      : '填满 19 位后自动匹配对应关系';
+    hint.textContent = '填满 19 位后自动匹配对应关系';
     hint.style.color = '';
     lastAutoOpened = '';
     return;
   }
-
-  if (plat === 'ali') {
-    $('go-card').hidden = true;
-    if (!O1688_RE.test(v)) {
-      $('go-card').hidden = true;
-      hint.textContent = '当前 ' + v.length + ' 位，1688 订单号一般是 15~19 位数字';
-      hint.style.color = 'var(--danger)';
-      lastAutoOpened = '';
-      return;
-    }
-    hint.textContent = '1688 订单号，点下面按钮直达 1688 订单详情';
-    hint.style.color = 'var(--teal)';
-    if ($('go-auto').checked && v !== lastAutoOpened) {
-      lastAutoOpened = v;
-      setTimeout(() => openIn1688App(v), 260);
-    }
-    return;
-  }
-
   if (!ORDER_RE.test(v)) {
     $('go-card').hidden = true;
     hint.textContent = '当前 ' + v.length + ' 位，需要 19 位数字单号';
@@ -516,14 +474,6 @@ function openInTaobaoApp(orderNo) {
   launchApp(scheme, web, '淘宝');
 }
 
-function openIn1688App(orderNo) {
-  const n = String(orderNo || '').replace(/[\s\u3000]/g, '');
-  if (!O1688_RE.test(n)) { toast('没有可打开的有效单号', true); return; }
-  const web = ORDER1688_URL(n);
-  const scheme = 'wireless1688://ma.m.1688.com/plugin?url=' + encodeURIComponent(web);
-  launchApp(scheme, web, '1688');
-}
-
 function launchApp(scheme, web, appName) {
   let left = false;
   const mark = () => { left = true; };
@@ -546,30 +496,17 @@ function launchApp(scheme, web, appName) {
   }, 1700);
 }
 
-function goValue() { return ($('go-input').value || '').replace(/[\s\u3000]/g, ''); }
-
 $('go-input').addEventListener('input', renderGo);
 $('go-open-app').addEventListener('click', () => {
-  const v = goValue();
-  if (plat === 'ali') {
-    if (!O1688_RE.test(v)) { toast('请先输入 1688 订单号', true); return; }
-    openIn1688App(v);
-    return;
-  }
+  const v = ($('go-input').value || '').replace(/[\s\u3000]/g, '');
   if (!ORDER_RE.test(v)) { toast('请先输入完整的 19 位订单号', true); return; }
   openInTaobaoApp(goMerchant || v);
 });
 $('go-open-web').addEventListener('click', () => {
-  const v = goValue();
-  if (plat === 'ali') {
-    if (!O1688_RE.test(v)) { toast('请先输入 1688 订单号', true); return; }
-    window.open(ORDER1688_URL(v), '_blank');
-    return;
-  }
+  const v = ($('go-input').value || '').replace(/[\s\u3000]/g, '');
   if (!ORDER_RE.test(v)) { toast('请先输入完整的 19 位订单号', true); return; }
   window.open(ORDER_URL(goMerchant || v), '_blank');
 });
-$('go-open-list').addEventListener('click', () => window.open(LIST1688_URL, '_blank'));
 $('go-clear').addEventListener('click', () => {
   $('go-input').value = '';
   renderGo();
@@ -577,10 +514,55 @@ $('go-clear').addEventListener('click', () => {
 $('go-auto').checked = lsGet(AUTO_KEY, false) === true;
 $('go-auto').addEventListener('change', () => {
   lsSet(AUTO_KEY, $('go-auto').checked);
-  if ($('go-auto').checked && goValue()) {
+  if ($('go-auto').checked && ($('go-input').value || '').trim()) {
     lastAutoOpened = '';
     renderGo();
   }
+});
+
+/* ================= 1688 订单直达 ================= */
+function aliValue() { return ($('a-input').value || '').replace(/[\s\u3000]/g, ''); }
+
+function renderAli() {
+  const v = aliValue();
+  const hint = $('a-hint');
+  if (!v) {
+    hint.textContent = '填好订单号，点下面的按钮直接打开那笔单';
+    hint.style.color = '';
+    return;
+  }
+  if (!O1688_RE.test(v)) {
+    hint.textContent = '当前 ' + v.length + ' 位，1688 订单号一般是 15~19 位数字';
+    hint.style.color = 'var(--danger)';
+    return;
+  }
+  hint.textContent = '已识别 1688 订单号，点上面按钮打开';
+  hint.style.color = 'var(--teal)';
+}
+
+function openIn1688App(orderNo) {
+  const n = String(orderNo || '').replace(/[\s\u3000]/g, '');
+  if (!O1688_RE.test(n)) { toast('没有可打开的有效单号', true); return; }
+  const web = ORDER1688_URL(n);
+  const scheme = 'wireless1688://ma.m.1688.com/plugin?url=' + encodeURIComponent(web);
+  launchApp(scheme, web, '1688');
+}
+
+$('a-input').addEventListener('input', renderAli);
+$('a-open-app').addEventListener('click', () => {
+  const v = aliValue();
+  if (!O1688_RE.test(v)) { toast('请先输入 1688 订单号', true); return; }
+  openIn1688App(v);
+});
+$('a-open-web').addEventListener('click', () => {
+  const v = aliValue();
+  if (!O1688_RE.test(v)) { toast('请先输入 1688 订单号', true); return; }
+  window.open(ORDER1688_URL(v), '_blank');
+});
+$('a-open-list').addEventListener('click', () => window.open(LIST1688_URL, '_blank'));
+$('a-clear').addEventListener('click', () => {
+  $('a-input').value = '';
+  renderAli();
 });
 
 /* ================= 对应关系 ================= */
@@ -787,7 +769,7 @@ $('sync-file').addEventListener('change', () => {
 
 /* ================= 初始化 ================= */
 renderMapCount();
-applyPlatUI();
+renderAli();
 renderGo();
 (function initSync() {
   const addrBox = $('sync-addr');
