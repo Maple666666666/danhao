@@ -1,4 +1,4 @@
-const CACHE = 'danhao-app-v14';
+const CACHE = 'danhao-app-v15';
 const ASSETS = ['./', './manifest.json', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
